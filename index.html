@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>SUPER ADVENTURE EDU</title>
+  <title>SUPER ADVENTURE EDU — Cosmic Odyssey (Kelas 7, 8 &amp; 9)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS untuk Impor & Ekspor Excel (.xlsx) -->
@@ -20,7 +20,7 @@
   <!-- ==================== KONFIGURASI CLOUD URL ==================== -->
   <script>
     // Ganti URL ini dengan URL Web App Google Apps Script Anda jika berubah
-    window.DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbzSWK5yNSKJX5fLwvxuIKvt7tMMU5bv6nj6WEzr2w4LC0ZvuoXihPsvQH3kGyr2JTT7Iw/exec";
+    window.DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbyyzX4gbHB-dLdUxmHXUCDTUlMJu_oF2srLY-_osxv03ZwLB2b7hx2GQ67-6wBqHdNkpA/exec";
   </script>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
@@ -39,10 +39,15 @@
         <div class="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-4 bg-gradient-to-br from-indigo-950/60 to-slate-900/60 border-b lg:border-b-0 lg:border-r border-slate-800">
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <span id="start-subject-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-semibold">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                <span>Pengetahuan Umum</span>
-              </span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="start-grade-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-xs font-extrabold">
+                  🎓 Kelas 7
+                </span>
+                <span id="start-subject-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-semibold">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                  <span>Wawasan &amp; Pengetahuan Umum</span>
+                </span>
+              </div>
               <div class="flex items-center gap-1.5">
                 <span id="cloud-sync-pill" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
                   ☁️ Cloud Aktif
@@ -57,7 +62,7 @@
               SUPER ADVENTURE
             </h1>
             <p class="text-[11px] uppercase tracking-widest text-amber-300/90 font-bold mt-1">
-              • Selamatkan dunia dengan berpetualang & belajar
+              • Selamatkan Dunia dengan Berpetualang & Belajar
             </p>
             <p id="start-objective" class="mt-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-950/50 p-3.5 rounded-2xl border border-slate-800/80">
               Taklukkan 10 dunia penuh rintangan, kumpulkan 30 Bintang Rahasia, raih Item Super dari Kristal Kuis, kalahkan 3 Bos Penjaga &amp; Final Boss Raja Portal Omega!
@@ -97,10 +102,10 @@
             </div>
           </div>
 
-          <!-- Papan Peringkat Global (Top 5) -->
+          <!-- Papan Peringkat Global per Jenjang (Top 5) -->
           <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5">
             <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">🏆 Papan Peringkat Global (Top 5)</span>
+              <span id="leaderboard-title" class="text-xs font-bold uppercase tracking-wider text-amber-300">🏆 Papan Peringkat Kelas 7 (Top 5)</span>
               <div class="flex items-center gap-1.5">
                 <span id="leaderboard-source-label" class="text-[10px] text-slate-400">Lokal</span>
                 <button id="btn-refresh-lb" type="button" title="Muat Ulang Peringkat Global"
@@ -115,12 +120,30 @@
           </div>
         </div>
 
-        <!-- Kanan: Identitas Siswa & Tombol Mulai -->
+        <!-- Kanan: Pilih Jenjang, Identitas Siswa & Tombol Mulai -->
         <div class="lg:col-span-5 p-5 sm:p-7 flex flex-col justify-between gap-4">
           <div class="space-y-3.5">
+            <!-- Pemilih Jenjang Kelas 7 / 8 / 9 -->
+            <div id="start-grade-box" class="p-3 rounded-2xl bg-slate-950/75 border border-fuchsia-500/35 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-fuchsia-300">🎓 Jenjang Kelas</span>
+                <span id="start-grade-lock-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">
+                  🔒 Terkunci dari Link
+                </span>
+              </div>
+              <div id="start-grade-buttons" class="grid grid-cols-3 gap-2">
+                <button type="button" data-grade="7" class="start-grade-btn game-btn py-2 rounded-xl bg-fuchsia-500/25 border-2 border-fuchsia-400 text-xs font-extrabold text-white">Kelas 7</button>
+                <button type="button" data-grade="8" class="start-grade-btn game-btn py-2 rounded-xl bg-slate-900 border-2 border-slate-700 text-xs font-bold text-slate-300 hover:border-slate-500">Kelas 8</button>
+                <button type="button" data-grade="9" class="start-grade-btn game-btn py-2 rounded-xl bg-slate-900 border-2 border-slate-700 text-xs font-bold text-slate-300 hover:border-slate-500">Kelas 9</button>
+              </div>
+              <div id="start-grade-locked-info" class="hidden text-xs font-bold text-fuchsia-200 bg-fuchsia-500/15 px-3 py-2 rounded-xl border border-fuchsia-400/30 text-center">
+                Mode Khusus Siswa Kelas 7
+              </div>
+            </div>
+
             <div>
               <h2 class="text-base sm:text-lg font-bold text-white">Identitas Petualang</h2>
-              <p class="text-xs text-slate-400">Tercatat di Resume PDF &amp; dikirim otomatis ke Spreadsheet guru.</p>
+              <p class="text-xs text-slate-400">Skor otomatis masuk ke tab &amp; Peringkat jenjang kelasmu.</p>
             </div>
 
             <div>
@@ -131,19 +154,19 @@
 
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label for="input-student-class" class="block text-xs font-semibold text-slate-300 mb-1">Kelas *</label>
-                <input id="input-student-class" type="text" placeholder="Contoh: IX-A"
+                <label for="input-student-class" class="block text-xs font-semibold text-slate-300 mb-1">Rombel / Kelas *</label>
+                <input id="input-student-class" type="text" placeholder="Contoh: 7A"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
               </div>
               <div>
                 <label for="input-student-nipd" class="block text-xs font-semibold text-slate-300 mb-1">NIPD / Absen</label>
-                <input id="input-student-nipd" type="text" placeholder="1234"
+                <input id="input-student-nipd" type="text" placeholder="Opsional"
                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
               </div>
             </div>
           </div>
 
-          <div class="space-y-2.5 pt-2">
+          <div class="space-y-2.5 pt-1">
             <button id="btn-start-game" type="button"
               class="game-btn w-full py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2">
               <span>🚀</span> Mulai Petualangan (10 Stage)
@@ -151,7 +174,7 @@
 
             <button id="btn-open-teacher-start" type="button"
               class="teacher-only-btn game-btn w-full py-2.5 px-4 rounded-xl font-semibold text-xs sm:text-sm text-indigo-200 bg-slate-800/90 hover:bg-slate-700/90 border border-indigo-500/30 flex items-center justify-center gap-2">
-              <span>🔒</span> Panel Guru (PIN, Heart, Soal &amp; Cloud)
+              <span>🔒</span> Panel Guru (Kelola Kelas 7, 8 &amp; 9)
             </button>
           </div>
 
@@ -421,27 +444,27 @@
 
   <!-- AREA CETAK PDF RESUME HASIL -->
   <div id="print-resume" class="hidden">
-    <h1 style="font-size:22px;font-weight:800;margin-bottom:4px;" id="pr-title">GATEBREAK: Cosmic Odyssey</h1>
+    <h1 style="font-size:22px;font-weight:800;margin-bottom:4px;" id="pr-title">SUPER ADVENTURE EDU</h1>
     <p style="font-size:13px;color:#475569;margin-bottom:18px;" id="pr-subject">Laporan Hasil Belajar Petualangan</p>
     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:18px;">
       <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Nama Siswa</td><td style="padding:8px;border:1px solid #cbd5e1;" id="pr-name">-</td></tr>
-      <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Kelas / NIPD</td><td style="padding:8px;border:1px solid #cbd5e1;" id="pr-class">-</td></tr>
+      <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Jenjang / Rombel / NIPD</td><td style="padding:8px;border:1px solid #cbd5e1;" id="pr-class">-</td></tr>
       <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Status &amp; Stage</td><td style="padding:8px;border:1px solid #cbd5e1;" id="pr-status">-</td></tr>
       <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Skor Akhir</td><td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;" id="pr-score">0</td></tr>
       <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Bintang Rahasia</td><td style="padding:8px;border:1px solid #cbd5e1;" id="pr-stars">0/30</td></tr>
       <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Akurasi Kuis</td><td style="padding:8px;border:1px solid #cbd5e1;" id="pr-accuracy">0%</td></tr>
       <tr><td style="padding:8px;border:1px solid #cbd5e1;font-weight:600;">Waktu Selesai</td><td style="padding:8px;border:1px solid #cbd5e1;" id="pr-time">-</td></tr>
     </table>
-    <p style="font-size:11px;color:#64748b;">Dicetak otomatis dari GATEBREAK: Edukasi v6 (Cosmic Odyssey Modular).</p>
+    <p style="font-size:11px;color:#64748b;">Dicetak otomatis dari SUPER ADVENTURE EDU (Multi-Jenjang Edition).</p>
   </div>
 
-  <!-- ==================== 7. PANEL GURU ==================== -->
+  <!-- ==================== 7. PANEL GURU (MULTI-JENJANG 7, 8, 9) ==================== -->
   <div id="teacher-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
     <div class="w-full max-w-5xl h-[94vh] bg-slate-900 border border-indigo-500/40 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-indigo-950 to-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="px-4 sm:px-5 py-3 bg-gradient-to-r from-indigo-950 to-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
         <div>
-          <h2 class="font-display text-base sm:text-lg font-bold text-cyan-300">PANEL GURU — GATEBREAK v6 MODULAR</h2>
-          <p class="text-[11px] sm:text-xs text-slate-400">Otomatis sinkron ke Google Spreadsheet saat URL Cloud diisi.</p>
+          <h2 class="font-display text-base sm:text-lg font-bold text-cyan-300">PANEL GURU — MULTI-JENJANG (KELAS 7, 8 &amp; 9)</h2>
+          <p class="text-[11px] sm:text-xs text-slate-400">Pilih jenjang di bawah untuk mengatur Modul, Heart, Peluru &amp; Bank Soal masing-masing kelas.</p>
         </div>
         <div class="flex items-center gap-2">
           <button id="btn-teacher-reset" type="button" class="game-btn px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-semibold">Reset</button>
@@ -449,8 +472,23 @@
         </div>
       </div>
 
+      <!-- Bar Pemilih Jenjang di Panel Guru -->
+      <div class="px-4 py-2.5 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-bold text-fuchsia-300">🎓 Sedang Mengelola:</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-tgrade="7" class="teacher-grade-btn game-btn px-3 py-1 rounded-lg bg-fuchsia-500 text-slate-950 text-xs font-extrabold">Kelas 7</button>
+            <button type="button" data-tgrade="8" class="teacher-grade-btn game-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-bold">Kelas 8</button>
+            <button type="button" data-tgrade="9" class="teacher-grade-btn game-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-bold">Kelas 9</button>
+          </div>
+        </div>
+        <span id="teacher-sheet-target" class="text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg">
+          Tab Sheet: Pengaturan_7 • BankSoal_7 • SkorSiswa_7
+        </span>
+      </div>
+
       <!-- 3 Tab -->
-      <div class="px-4 pt-2.5 bg-slate-900/95 border-b border-slate-800 flex gap-1.5 overflow-x-auto">
+      <div class="px-4 pt-2 bg-slate-900/95 border-b border-slate-800 flex gap-1.5 overflow-x-auto">
         <button data-tab="tab-modul" type="button" class="teacher-tab px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-cyan-400 text-cyan-300 bg-slate-800/60 whitespace-nowrap">
           1. Modul, Heart &amp; Peluru
         </button>
@@ -458,7 +496,7 @@
           2. Bank Soal &amp; Excel (<span id="tab-soal-count">15</span>)
         </button>
         <button data-tab="tab-cloud" type="button" class="teacher-tab px-3.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">
-          3. Cloud &amp; Link Siswa
+          3. Cloud &amp; Link Kelas 7/8/9
         </button>
       </div>
 
@@ -466,7 +504,7 @@
         <!-- TAB 1: MODUL, HEART & PELURU -->
         <div id="tab-modul" class="teacher-tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-6 space-y-3.5">
-            <h3 class="text-sm font-bold text-cyan-300">📘 Identitas Modul</h3>
+            <h3 id="tab1-grade-heading" class="text-sm font-bold text-cyan-300">📘 Identitas Modul (Kelas 7)</h3>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Judul Game / Modul</label>
               <input id="cfg-title" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
@@ -514,7 +552,7 @@
             </div>
 
             <div class="pt-2 border-t border-slate-800 space-y-2">
-              <label class="block text-xs font-bold text-amber-300">🔐 Ganti PIN Guru (Ikut Tersimpan ke Cloud)</label>
+              <label class="block text-xs font-bold text-amber-300">🔐 Ganti PIN Guru (Berlaku untuk Semua Jenjang)</label>
               <div class="flex gap-2">
                 <input id="cfg-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN Baru (4-8 digit)"
                   class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
@@ -568,7 +606,7 @@
             </label>
 
             <button id="btn-save-modul-all" type="button" class="game-btn w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg">
-              💾 Simpan Pengaturan Modul, Heart &amp; Peluru
+              💾 Simpan Pengaturan Kelas 7 ke Cloud
             </button>
           </div>
         </div>
@@ -576,7 +614,7 @@
         <!-- TAB 2: BANK SOAL & EXCEL -->
         <div id="tab-soal" class="teacher-tab-panel hidden space-y-4">
           <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-bold text-emerald-300">📊 Kelola Soal Cepat dengan Excel (.xlsx)</div>
+            <div id="tab2-excel-heading" class="text-xs font-bold text-emerald-300">📊 Kelola Soal Kelas 7 dengan Excel (.xlsx)</div>
             <div class="flex flex-wrap gap-2">
               <button id="btn-download-template" type="button" class="game-btn px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold">⬇ Template Excel</button>
               <button id="btn-export-excel" type="button" class="game-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">📤 Ekspor Soal</button>
@@ -613,40 +651,78 @@
           </div>
         </div>
 
-        <!-- TAB 3: CLOUD SYNC & LINK SISWA -->
+        <!-- TAB 3: CLOUD SYNC & LINK MULTI-JENJANG -->
         <div id="tab-cloud" class="teacher-tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-7 p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-emerald-500/30 space-y-3.5">
-            <h3 class="text-sm sm:text-base font-bold text-emerald-300">☁️ Sinkronisasi 2 Arah Google Spreadsheet</h3>
+            <h3 class="text-sm sm:text-base font-bold text-emerald-300">☁️ Cloud Sync 1 Spreadsheet (CacheService + LockService)</h3>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">URL Web App Google Apps Script</label>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">URL Web App Google Apps Script (Sama untuk Kelas 7, 8 &amp; 9)</label>
               <input id="cfg-sheet-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400">
             </div>
             <div class="flex flex-wrap gap-2">
-              <button id="btn-sync-push" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">☁️ Simpan &amp; Sinkronkan ke Sheet</button>
-              <button id="btn-sync-pull" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 font-bold text-xs">🔄 Tarik dari Cloud</button>
+              <button id="btn-sync-push" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">☁️ Sinkronkan Jenjang Aktif</button>
+              <button id="btn-sync-pull" type="button" class="game-btn px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 font-bold text-xs">🔄 Tarik Terbaru</button>
               <button id="btn-test-sheet" type="button" class="game-btn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs">🧪 Tes Skor</button>
             </div>
 
             <div class="pt-2 border-t border-slate-800 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-200">Kode Google Apps Script (Code.gs)</span>
+                <span class="text-xs font-bold text-slate-200">Kode Apps Script Multi-Jenjang (Code.gs)</span>
                 <button id="btn-copy-gas" type="button" class="game-btn px-3 py-1 rounded-lg bg-indigo-500/30 hover:bg-indigo-500/50 border border-indigo-400/40 text-indigo-200 text-[11px] font-bold">📋 Salin Kode</button>
               </div>
-              <pre id="gas-code-box" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[10px] sm:text-[11px] text-cyan-200 overflow-x-auto max-h-56 select-text">function getOrCreateSheets() {
+              <pre id="gas-code-box" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[10px] sm:text-[11px] text-cyan-200 overflow-x-auto max-h-56 select-text">function normalizeGrade(g) {
+  var s = String(g || '7').replace(/[^\d]/g, '');
+  if (s === '8' || s === '9') return s;
+  return '7';
+}
+
+function getOrCreateSheets(grade) {
+  var g = normalizeGrade(grade);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sSet = ss.getSheetByName('Pengaturan') || ss.insertSheet('Pengaturan');
-  var sSoal = ss.getSheetByName('BankSoal') || ss.insertSheet('BankSoal');
-  var sSkor = ss.getSheetByName('SkorSiswa') || ss.insertSheet('SkorSiswa');
+  var sSet = ss.getSheetByName('Pengaturan_' + g) || ss.insertSheet('Pengaturan_' + g);
+  var sSoal = ss.getSheetByName('BankSoal_' + g) || ss.insertSheet('BankSoal_' + g);
+  var sSkor = ss.getSheetByName('SkorSiswa_' + g) || ss.insertSheet('SkorSiswa_' + g);
   if (sSkor.getLastRow() === 0) {
     sSkor.appendRow(['NAMA', 'KELAS', 'NIPD', 'SKOR', 'BINTANG', 'BENAR/TOTAL', 'ZONA', 'WAKTU']);
   }
-  return { sSet: sSet, sSoal: sSoal, sSkor: sSkor };
+  return { ss: ss, grade: g, sSet: sSet, sSoal: sSoal, sSkor: sSkor };
+}
+
+function syncPinAcrossGrades(ss, pinValue) {
+  ['7', '8', '9'].forEach(function (g) {
+    var sh = ss.getSheetByName('Pengaturan_' + g);
+    if (!sh || sh.getLastRow() &lt; 2) return;
+    var rows = sh.getDataRange().getValues();
+    var found = false;
+    for (var i = 1; i &lt; rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === 'cfg_teacherPin') {
+        sh.getRange(i + 1, 2).setValue(pinValue);
+        found = true;
+        break;
+      }
+    }
+    if (!found) sh.appendRow(['cfg_teacherPin', pinValue]);
+  });
 }
 
 function doGet(e) {
-  var sh = getOrCreateSheets();
-  var res = { config: {}, settings: {}, questions: [], leaderboard: [] };
+  var p = (e && e.parameter) ? e.parameter : {};
+  var g = normalizeGrade(p.grade || p.kelas);
+  var bypassCache = p.nocache === '1';
+  var cache = CacheService.getScriptCache();
+  var cacheKey = 'SAE_V6_GRADE_' + g;
+
+  if (!bypassCache) {
+    var cached = cache.get(cacheKey);
+    if (cached) {
+      return ContentService.createTextOutput(cached).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  var sh = getOrCreateSheets(g);
+  var res = { grade: g, config: {}, settings: {}, questions: [], leaderboard: [] };
+
   var setRows = sh.sSet.getDataRange().getValues();
   for (var i = 1; i &lt; setRows.length; i++) {
     var k = String(setRows[i][0] || '').trim();
@@ -659,6 +735,7 @@ function doGet(e) {
       res.settings[k.slice(4)] = v;
     }
   }
+
   var qRows = sh.sSoal.getDataRange().getValues();
   for (var j = 1; j &lt; qRows.length; j++) {
     var r = qRows[j];
@@ -671,6 +748,7 @@ function doGet(e) {
       });
     }
   }
+
   var skRows = sh.sSkor.getDataRange().getValues();
   var bestByPlayer = {};
   for (var s = 1; s &lt; skRows.length; s++) {
@@ -690,71 +768,109 @@ function doGet(e) {
       bestByPlayer[key] = { name: nm, kelas: kl, score: sc, stars: starStr };
     }
   }
-  var scores = Object.keys(bestByPlayer).map(function(k) { return bestByPlayer[k]; });
-  scores.sort(function(a, b) { return b.score - a.score; });
+  var scores = Object.keys(bestByPlayer).map(function (k) { return bestByPlayer[k]; });
+  scores.sort(function (a, b) { return b.score - a.score; });
   res.leaderboard = scores.slice(0, 5);
-  return ContentService.createTextOutput(JSON.stringify(res))
-    .setMimeType(ContentService.MimeType.JSON);
+
+  var jsonOut = JSON.stringify(res);
+  try { cache.put(cacheKey, jsonOut, 45); } catch (err) {}
+
+  return ContentService.createTextOutput(jsonOut).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
-  var sh = getOrCreateSheets();
-  var p = e.parameter || {};
-  if (p.action === 'save_config' && p.payload) {
-    var data = JSON.parse(p.payload);
-    sh.sSet.clear();
-    sh.sSet.appendRow(['KEY', 'VALUE']);
-    if (data.config) {
-      Object.keys(data.config).forEach(function(k) {
-        if (k !== 'sheetUrl') sh.sSet.appendRow(['cfg_' + k, data.config[k]]);
-      });
+  var p = (e && e.parameter) ? e.parameter : {};
+  var g = normalizeGrade(p.grade || p.kelas);
+  var cache = CacheService.getScriptCache();
+  var lock = LockService.getScriptLock();
+
+  lock.waitLock(15000);
+  try {
+    var sh = getOrCreateSheets(g);
+    if (p.action === 'save_config' && p.payload) {
+      var data = JSON.parse(p.payload);
+      sh.sSet.clear();
+      sh.sSet.appendRow(['KEY', 'VALUE']);
+      if (data.config) {
+        Object.keys(data.config).forEach(function (k) {
+          if (k !== 'sheetUrl') sh.sSet.appendRow(['cfg_' + k, data.config[k]]);
+        });
+        if (data.config.teacherPin) {
+          syncPinAcrossGrades(sh.ss, data.config.teacherPin);
+        }
+      }
+      if (data.settings) {
+        Object.keys(data.settings).forEach(function (k) {
+          sh.sSet.appendRow(['set_' + k, data.settings[k]]);
+        });
+      }
+      if (data.questions && data.questions.length) {
+        sh.sSoal.clear();
+        sh.sSoal.appendRow(['Pertanyaan', 'Opsi_A', 'Opsi_B', 'Opsi_C', 'Opsi_D', 'Kunci', 'Pembahasan']);
+        data.questions.forEach(function (q) {
+          sh.sSoal.appendRow([q.q, q.a, q.b, q.c, q.d, q.key, q.exp || '']);
+        });
+      }
+      cache.removeAll(['SAE_V6_GRADE_7', 'SAE_V6_GRADE_8', 'SAE_V6_GRADE_9']);
+      return ContentService.createTextOutput('SYNC_OK_G' + g).setMimeType(ContentService.MimeType.TEXT);
     }
-    if (data.settings) {
-      Object.keys(data.settings).forEach(function(k) {
-        sh.sSet.appendRow(['set_' + k, data.settings[k]]);
-      });
-    }
-    if (data.questions && data.questions.length) {
-      sh.sSoal.clear();
-      sh.sSoal.appendRow(['Pertanyaan', 'Opsi_A', 'Opsi_B', 'Opsi_C', 'Opsi_D', 'Kunci', 'Pembahasan']);
-      data.questions.forEach(function(q) {
-        sh.sSoal.appendRow([q.q, q.a, q.b, q.c, q.d, q.key, q.exp || '']);
-      });
-    }
-    return ContentService.createTextOutput('SYNC_OK').setMimeType(ContentService.MimeType.TEXT);
+
+    sh.sSkor.appendRow([
+      p.nama || '-', p.kelas || '-', "'" + (p.nipd || '-'),
+      Number(p.skor) || 0, "'" + (p.bintang || '0/30'),
+      "'" + (p.benar_total || '0/0'), p.zona || '-',
+      p.waktu || new Date().toLocaleString('id-ID')
+    ]);
+    cache.remove('SAE_V6_GRADE_' + g);
+    return ContentService.createTextOutput('OK_G' + g).setMimeType(ContentService.MimeType.TEXT);
+  } finally {
+    lock.releaseLock();
   }
-  sh.sSkor.appendRow([
-    p.nama || '-', p.kelas || '-', "'" + (p.nipd || '-'),
-    Number(p.skor) || 0, "'" + (p.bintang || '0/30'),
-    "'" + (p.benar_total || '0/0'), p.zona || '-',
-    p.waktu || new Date().toLocaleString('id-ID')
-  ]);
-  return ContentService.createTextOutput('OK').setMimeType(ContentService.MimeType.TEXT);
 }</pre>
             </div>
           </div>
 
           <div class="lg:col-span-5 p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-fuchsia-500/30 flex flex-col justify-between gap-4">
             <div class="space-y-3">
-              <h3 class="text-sm sm:text-base font-bold text-fuchsia-300">🔗 Link GitHub Pages (Siswa vs Guru)</h3>
+              <h3 class="text-sm sm:text-base font-bold text-fuchsia-300">🔗 Link Siap Bagikan (Siswa &amp; Guru)</h3>
               <p class="text-xs text-slate-300 leading-relaxed">
-                Pada versi Modular GitHub Pages, Anda cukup membagikan link utama ke siswa—tombol Panel Guru otomatis tersembunyi!
+                Bagikan link dengan akhiran <code class="text-cyan-300">?kelas=7/8/9</code> agar siswa otomatis terkunci di soal &amp; peringkat jenjang masing-masing (Panel Guru tersembunyi).
               </p>
-              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2 text-xs">
-                <div>
-                  <div class="text-slate-400 font-semibold">Link untuk Siswa (Panel Guru Tersembunyi):</div>
-                  <div id="share-student-url" class="text-cyan-300 font-mono break-all mt-0.5">-</div>
+
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-cyan-300">Link Siswa Kelas 7</div>
+                    <div id="share-url-7" class="text-[11px] text-slate-400 font-mono truncate">-</div>
+                  </div>
+                  <button type="button" data-copy-link="7" class="btn-copy-share game-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold">Salin</button>
                 </div>
-                <div>
-                  <div class="text-slate-400 font-semibold">Link khusus Guru (Ada Panel Guru + PIN):</div>
-                  <div id="share-teacher-url" class="text-amber-300 font-mono break-all mt-0.5">-</div>
+
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-emerald-300">Link Siswa Kelas 8</div>
+                    <div id="share-url-8" class="text-[11px] text-slate-400 font-mono truncate">-</div>
+                  </div>
+                  <button type="button" data-copy-link="8" class="btn-copy-share game-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">Salin</button>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-fuchsia-300">Link Siswa Kelas 9</div>
+                    <div id="share-url-9" class="text-[11px] text-slate-400 font-mono truncate">-</div>
+                  </div>
+                  <button type="button" data-copy-link="9" class="btn-copy-share game-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/35 border border-fuchsia-400/40 text-fuchsia-200 text-[11px] font-bold">Salin</button>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-slate-900 border border-amber-500/30 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-amber-300">🔒 Link Khusus Guru (Panel + PIN)</div>
+                    <div id="share-url-guru" class="text-[11px] text-slate-400 font-mono truncate">-</div>
+                  </div>
+                  <button type="button" data-copy-link="guru" class="btn-copy-share game-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-[11px] font-bold">Salin</button>
                 </div>
               </div>
             </div>
-            <button id="btn-copy-student-link" type="button"
-              class="game-btn w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-lg">
-              📋 Salin Link Khusus Siswa
-            </button>
           </div>
         </div>
       </div>

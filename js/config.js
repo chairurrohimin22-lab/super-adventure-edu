@@ -3,71 +3,78 @@ window.GB = window.GB || {};
 (function (GB) {
   'use strict';
 
-  // Deteksi Mode Guru otomatis (muncul jika di laptop lokal atau URL memakai ?panel=guru)
+  // Deteksi Mode Guru & Parameter Jenjang (?kelas=7 / ?kelas=8 / ?kelas=9)
   const urlParams = new URLSearchParams(window.location.search);
   const isLocalHost =
     window.location.protocol === 'file:' ||
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1';
+
   GB.IS_TEACHER_MODE = isLocalHost || urlParams.get('panel') === 'guru';
+
+  const VALID_GRADES = ['7', '8', '9'];
+  const rawGradeParam = String(urlParams.get('kelas') || urlParams.get('grade') || '').replace(/[^\d]/g, '');
+  const hasUrlGrade = VALID_GRADES.includes(rawGradeParam);
+
+  let initialGrade = '7';
+  if (hasUrlGrade) {
+    initialGrade = rawGradeParam;
+  } else {
+    try {
+      const savedG = localStorage.getItem('super_adventure_edu_last_grade');
+      if (VALID_GRADES.includes(savedG)) initialGrade = savedG;
+    } catch (e) {}
+  }
+
+  GB.currentGrade = initialGrade;
+  // Jika siswa membuka link ?kelas=7/8/9, jenjang terkunci agar tidak salah kamar
+  GB.isGradeLocked = hasUrlGrade && !GB.IS_TEACHER_MODE;
 
   GB.DEFAULT_CLOUD_URL =
     typeof window.DEFAULT_CLOUD_URL === 'string'
       ? window.DEFAULT_CLOUD_URL
       : '';
 
-  GB.STORAGE_KEY = 'super_adventure_edu_v6_data';
-  GB.LEADERBOARD_KEY = 'super_adventure_edu_v6_lb';
+  GB.CLOUD_URL_KEY = 'super_adventure_edu_v6_cloud_url';
   GB.TOTAL_STAGES = 10;
   GB.TOTAL_STARS_MAX = GB.TOTAL_STAGES * 3; // 30 Bintang
   GB.BASE_HEIGHT = 600;
 
+  GB.getStorageKey = function (grade) {
+    return 'super_adventure_edu_v6_data_g' + (grade || GB.currentGrade);
+  };
+  GB.getLeaderboardKey = function (grade) {
+    return 'super_adventure_edu_v6_lb_g' + (grade || GB.currentGrade);
+  };
+
   // Data 3 Karakter Hero (Model & warna dipertahankan)
   GB.HEROES = {
     aether: {
-      id: 'aether',
-      name: 'Aether (Cyber Knight)',
-      body: '#0284c7',
-      armor: '#e0f2fe',
-      accent: '#38bdf8',
-      scarf: '#0ea5e9',
-      visor: '#67e8f9',
-      proj: '#38bdf8',
-      speed: 300,
-      projSpeed: 700
+      id: 'aether', name: 'Aether (Cyber Knight)',
+      body: '#0284c7', armor: '#e0f2fe', accent: '#38bdf8',
+      scarf: '#0ea5e9', visor: '#67e8f9', proj: '#38bdf8',
+      speed: 300, projSpeed: 700
     },
     nova: {
-      id: 'nova',
-      name: 'Nova (Arcane Mage)',
-      body: '#6d28d9',
-      armor: '#fbbf24',
-      accent: '#c084fc',
-      scarf: '#f59e0b',
-      visor: '#fde047',
-      proj: '#c084fc',
-      speed: 290,
-      projSpeed: 650
+      id: 'nova', name: 'Nova (Arcane Mage)',
+      body: '#6d28d9', armor: '#fbbf24', accent: '#c084fc',
+      scarf: '#f59e0b', visor: '#fde047', proj: '#c084fc',
+      speed: 290, projSpeed: 650
     },
     kuro: {
-      id: 'kuro',
-      name: 'Kuro (Shadow Ninja)',
-      body: '#1e293b',
-      armor: '#334155',
-      accent: '#f43f5e',
-      scarf: '#e11d48',
-      visor: '#fb7185',
-      proj: '#fb7185',
-      speed: 340,
-      projSpeed: 760
+      id: 'kuro', name: 'Kuro (Shadow Ninja)',
+      body: '#1e293b', armor: '#334155', accent: '#f43f5e',
+      scarf: '#e11d48', visor: '#fb7185', proj: '#fb7185',
+      speed: 340, projSpeed: 760
     }
   };
   GB.selectedHeroId = 'aether';
 
-  // Data Modul, Pengaturan Heart & Peluru, serta 15 Bank Soal Default
+  // Data Default
   GB.DEFAULT_DATA = {
     config: {
-      title: 'SUPER ADVENTURE EDU: Cosmic Odyssey',
-      subject: 'IPA, IPS & Pengetahuan Umum (All Mapel)',
+      title: 'SUPER ADVENTURE EDU',
+      subject: 'IPA, IPS & Pengetahuan Umum',
       objective:
         'Taklukkan 10 dunia penuh rintangan, kumpulkan 30 Bintang Rahasia, raih Item Super dari Kristal Kuis, kalahkan 3 Bos Penjaga & Final Boss Raja Portal Omega!',
       teacherPin: '1234',
@@ -102,39 +109,80 @@ window.GB = window.GB || {};
     ]
   };
 
-  GB.loadAppData = function () {
+  GB.getDefaultDataForGrade = function (grade) {
+    const g = grade || GB.currentGrade;
+    const d = JSON.parse(JSON.stringify(GB.DEFAULT_DATA));
+    d.config.subject = `Materi Pembelajaran — Kelas ${g}`;
+    return d;
+  };
+
+  GB.getCloudUrl = function () {
+    let shared = '';
+    try { shared = localStorage.getItem(GB.CLOUD_URL_KEY) || ''; } catch (e) {}
+    return ((GB.appData && GB.appData.config && GB.appData.config.sheetUrl) || shared || GB.DEFAULT_CLOUD_URL || '').trim();
+  };
+
+  GB.setSharedCloudUrl = function (url) {
+    const clean = String(url || '').trim();
+    if (GB.appData && GB.appData.config) GB.appData.config.sheetUrl = clean;
+    try { localStorage.setItem(GB.CLOUD_URL_KEY, clean); } catch (e) {}
+  };
+
+  GB.loadAppData = function (grade) {
+    const g = grade || GB.currentGrade;
+    const def = GB.getDefaultDataForGrade(g);
+    let sharedUrl = GB.DEFAULT_CLOUD_URL;
     try {
-      const raw = localStorage.getItem(GB.STORAGE_KEY);
+      const savedUrl = localStorage.getItem(GB.CLOUD_URL_KEY);
+      if (savedUrl) sharedUrl = savedUrl;
+    } catch (e) {}
+
+    try {
+      const raw = localStorage.getItem(GB.getStorageKey(g));
       if (raw) {
         const p = JSON.parse(raw);
         if (p && p.config && p.settings && Array.isArray(p.questions) && p.questions.length) {
           const merged = {
-            config: { ...GB.DEFAULT_DATA.config, ...p.config },
-            settings: { ...GB.DEFAULT_DATA.settings, ...p.settings },
+            config: { ...def.config, ...p.config },
+            settings: { ...def.settings, ...p.settings },
             questions: p.questions
           };
-          if (!merged.config.sheetUrl && GB.DEFAULT_CLOUD_URL) {
-            merged.config.sheetUrl = GB.DEFAULT_CLOUD_URL;
-          }
+          if (!merged.config.sheetUrl && sharedUrl) merged.config.sheetUrl = sharedUrl;
           return merged;
         }
       }
     } catch (e) {}
-    return JSON.parse(JSON.stringify(GB.DEFAULT_DATA));
+    def.config.sheetUrl = sharedUrl;
+    return def;
   };
 
-  GB.appData = GB.loadAppData();
+  GB.appData = GB.loadAppData(GB.currentGrade);
   GB.globalLeaderboard = null;
   GB.cloudLbStatus = 'idle';
 
-  GB.saveAppData = function () {
+  GB.saveAppData = function (grade) {
+    const g = grade || GB.currentGrade;
     try {
-      localStorage.setItem(GB.STORAGE_KEY, JSON.stringify(GB.appData));
+      localStorage.setItem(GB.getStorageKey(g), JSON.stringify(GB.appData));
+      if (GB.appData && GB.appData.config && GB.appData.config.sheetUrl) {
+        localStorage.setItem(GB.CLOUD_URL_KEY, GB.appData.config.sheetUrl);
+      }
     } catch (e) {}
   };
 
-  GB.getCloudUrl = function () {
-    return (GB.appData.config.sheetUrl || GB.DEFAULT_CLOUD_URL || '').trim();
+  // Berpindah Jenjang Kelas 7 / 8 / 9 secara mulus
+  GB.switchGrade = function (newGrade, opts = {}) {
+    const g = String(newGrade || '7');
+    if (!VALID_GRADES.includes(g)) return;
+    GB.currentGrade = g;
+    try { localStorage.setItem('super_adventure_edu_last_grade', g); } catch (e) {}
+    GB.appData = GB.loadAppData(g);
+    GB.globalLeaderboard = null;
+    GB.cloudLbStatus = 'idle';
+    if (typeof GB.resetQuizHistory === 'function') GB.resetQuizHistory();
+    if (typeof GB.syncUI === 'function') GB.syncUI();
+    if (typeof GB.refreshTeacherPanelFields === 'function') GB.refreshTeacherPanelFields();
+    GB.fetchCloudData(Boolean(opts.showNotif), Boolean(opts.noCache));
   };
 
   GB.escapeHtml = function (str) {
@@ -145,23 +193,16 @@ window.GB = window.GB || {};
       .replace(/"/g, '&quot;');
   };
 
-  // Helper pembuat deretan koin untuk file stages
   GB.coinRow = function (x, y, n, step = 36) {
-    return Array.from({ length: n }, (_, i) => ({
-      x: x + i * step,
-      y,
-      collected: false
-    }));
+    return Array.from({ length: n }, (_, i) => ({ x: x + i * step, y, collected: false }));
   };
 
-  // Gabungkan Stage 1–5 dan Stage 6–10
   GB.buildAllZones = function () {
     const first = typeof GB.getStages1to5 === 'function' ? GB.getStages1to5() : [];
     const second = typeof GB.getStages6to10 === 'function' ? GB.getStages6to10() : [];
     return [...first, ...second];
   };
 
-  // Notifikasi Toast
   GB.showToast = function (msg, type = 'info') {
     const c = document.getElementById('toast-container');
     if (!c) return;
@@ -183,7 +224,7 @@ window.GB = window.GB || {};
     }, 3200);
   };
 
-  // Modal Konfirmasi Kustom (tanpa alert/confirm bawaan browser)
+  // Modal Konfirmasi Kustom
   let confirmCb = null;
   GB.showConfirm = function (title, desc, onYes) {
     const tEl = document.getElementById('confirm-title');
@@ -212,21 +253,20 @@ window.GB = window.GB || {};
     });
   }
 
-  // Papan Peringkat Lokal & Global (Top 5)
-  GB.loadLeaderboard = function () {
+  // Papan Peringkat Lokal & Global per Jenjang (Top 5)
+  GB.loadLeaderboard = function (grade) {
     try {
-      return JSON.parse(localStorage.getItem(GB.LEADERBOARD_KEY) || '[]');
+      return JSON.parse(localStorage.getItem(GB.getLeaderboardKey(grade || GB.currentGrade)) || '[]');
     } catch (e) {
       return [];
     }
   };
 
   GB.saveLeaderboardScore = function (entry) {
-    const list = GB.loadLeaderboard();
+    const g = GB.currentGrade;
+    const list = GB.loadLeaderboard(g);
     const key = `${entry.name}|${entry.kelas}`.toLowerCase();
-    const existingIdx = list.findIndex(
-      it => `${it.name}|${it.kelas}`.toLowerCase() === key
-    );
+    const existingIdx = list.findIndex(it => `${it.name}|${it.kelas}`.toLowerCase() === key);
     if (existingIdx >= 0) {
       if (entry.score > list[existingIdx].score) list[existingIdx] = entry;
     } else {
@@ -234,7 +274,7 @@ window.GB = window.GB || {};
     }
     list.sort((a, b) => b.score - a.score);
     try {
-      localStorage.setItem(GB.LEADERBOARD_KEY, JSON.stringify(list.slice(0, 5)));
+      localStorage.setItem(GB.getLeaderboardKey(g), JSON.stringify(list.slice(0, 5)));
     } catch (e) {}
     GB.renderLeaderboard();
   };
@@ -242,22 +282,24 @@ window.GB = window.GB || {};
   GB.renderLeaderboard = function () {
     const wrap = document.getElementById('start-leaderboard');
     const srcLabel = document.getElementById('leaderboard-source-label');
+    const titleEl = document.getElementById('leaderboard-title');
+    if (titleEl) titleEl.textContent = `🏆 Papan Peringkat Kelas ${GB.currentGrade} (Top 5)`;
     if (!wrap) return;
 
     const hasCloud = Boolean(GB.getCloudUrl());
     const usingGlobal =
       hasCloud && GB.cloudLbStatus === 'ok' && Array.isArray(GB.globalLeaderboard);
-    const list = usingGlobal ? GB.globalLeaderboard : GB.loadLeaderboard();
+    const list = usingGlobal ? GB.globalLeaderboard : GB.loadLeaderboard(GB.currentGrade);
 
     if (srcLabel) {
       if (usingGlobal) {
-        srcLabel.textContent = '☁️ Global (Sheet)';
+        srcLabel.textContent = `☁️ Global Kls ${GB.currentGrade}`;
         srcLabel.className = 'text-[10px] text-emerald-300 font-semibold';
       } else if (hasCloud && GB.cloudLbStatus === 'loading') {
         srcLabel.textContent = '⏳ Memuat Cloud...';
         srcLabel.className = 'text-[10px] text-cyan-300';
       } else if (hasCloud && GB.cloudLbStatus === 'outdated_script') {
-        srcLabel.textContent = '⚠️ Update Apps Script';
+        srcLabel.textContent = '⚠️ Update Code.gs';
         srcLabel.className = 'text-[10px] text-amber-300 font-semibold';
       } else if (hasCloud && GB.cloudLbStatus === 'error') {
         srcLabel.textContent = '⚠️ Offline (Lokal)';
@@ -271,8 +313,8 @@ window.GB = window.GB || {};
     if (!list.length) {
       wrap.innerHTML = `<div class="text-slate-500 italic">${
         usingGlobal
-          ? 'Belum ada skor siswa di Spreadsheet. Jadilah yang pertama!'
-          : 'Belum ada skor tercatat. Jadilah yang pertama!'
+          ? `Belum ada skor Kelas ${GB.currentGrade} di Spreadsheet. Jadilah yang pertama!`
+          : `Belum ada skor Kelas ${GB.currentGrade} tercatat. Jadilah yang pertama!`
       }</div>`;
       return;
     }
@@ -300,9 +342,10 @@ window.GB = window.GB || {};
       .join('');
   };
 
-  // Sinkronisasi Cloud 2 Arah (Google Spreadsheet)
-  GB.fetchCloudData = async function (showNotif = false) {
+  // Sinkronisasi Cloud 2 Arah per Jenjang (dilindungi dari race condition)
+  GB.fetchCloudData = async function (showNotif = false, noCache = false) {
     const url = GB.getCloudUrl();
+    const reqGrade = GB.currentGrade;
     if (!url) {
       GB.cloudLbStatus = 'idle';
       GB.renderLeaderboard();
@@ -311,41 +354,50 @@ window.GB = window.GB || {};
     GB.cloudLbStatus = 'loading';
     GB.renderLeaderboard();
     try {
-      const resp = await fetch(
-        url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(),
-        { redirect: 'follow' }
-      );
+      const sep = url.includes('?') ? '&' : '?';
+      const query = `${sep}grade=${encodeURIComponent(reqGrade)}${noCache ? '&nocache=1' : ''}&t=${Date.now()}`;
+      const resp = await fetch(url + query, { redirect: 'follow' });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const cloud = await resp.json();
-      if (cloud && cloud.config) {
+
+      // Abaikan respons jika pengguna sudah berpindah jenjang di tengah jalan
+      if (reqGrade !== GB.currentGrade) return false;
+
+      if (cloud && cloud.config && Object.keys(cloud.config).length > 0) {
         GB.appData.config = { ...GB.appData.config, ...cloud.config, sheetUrl: url };
       }
-      if (cloud && cloud.settings) {
+      if (cloud && cloud.settings && Object.keys(cloud.settings).length > 0) {
         GB.appData.settings = { ...GB.appData.settings, ...cloud.settings };
       }
       if (cloud && Array.isArray(cloud.questions) && cloud.questions.length > 0) {
         GB.appData.questions = cloud.questions;
       }
+
       if (cloud && Array.isArray(cloud.leaderboard)) {
         GB.globalLeaderboard = cloud.leaderboard;
-        GB.cloudLbStatus = 'ok';
+        GB.cloudLbStatus = cloud.grade ? 'ok' : 'outdated_script';
       } else {
         GB.globalLeaderboard = null;
         GB.cloudLbStatus = 'outdated_script';
       }
-      GB.saveAppData();
+
+      GB.saveAppData(reqGrade);
       if (typeof GB.syncUI === 'function') GB.syncUI();
+      if (typeof GB.refreshTeacherPanelFields === 'function') GB.refreshTeacherPanelFields();
+
       const pill = document.getElementById('cloud-sync-pill');
       if (pill) pill.classList.remove('hidden');
+
       if (showNotif) {
         if (GB.cloudLbStatus === 'outdated_script') {
-          GB.showToast('⚠️ Apps Script versi lama terdeteksi! Perbarui Code.gs & Deploy Versi Baru.', 'warn');
+          GB.showToast('⚠️ Code.gs belum versi Multi-Jenjang! Salin Code.gs dari Tab 3 & Deploy Versi Baru.', 'warn');
         } else {
-          GB.showToast(`☁️ Peringkat Global (${GB.globalLeaderboard.length} pemain) & ${GB.appData.questions.length} soal diperbarui!`, 'success');
+          GB.showToast(`☁️ Data Kelas ${reqGrade} (${GB.appData.questions.length} soal & ${GB.globalLeaderboard.length} peringkat) diperbarui!`, 'success');
         }
       }
       return true;
     } catch (e) {
+      if (reqGrade !== GB.currentGrade) return false;
       GB.cloudLbStatus = 'error';
       GB.renderLeaderboard();
       if (showNotif) {
@@ -358,12 +410,13 @@ window.GB = window.GB || {};
   GB.pushCloudData = async function (silent = false) {
     const inputEl = document.getElementById('cfg-sheet-url');
     const url = (inputEl && inputEl.value.trim()) || GB.getCloudUrl();
+    const g = GB.currentGrade;
     if (!url) {
       if (!silent) GB.showToast('Isi URL Web App Apps Script terlebih dahulu!', 'warn');
       return false;
     }
-    GB.appData.config.sheetUrl = url;
-    GB.saveAppData();
+    GB.setSharedCloudUrl(url);
+    GB.saveAppData(g);
     try {
       const payload = JSON.stringify({
         config: GB.appData.config,
@@ -373,14 +426,14 @@ window.GB = window.GB || {};
       await fetch(url, {
         method: 'POST',
         mode: 'no-cors',
-        body: new URLSearchParams({ action: 'save_config', payload })
+        body: new URLSearchParams({ action: 'save_config', grade: g, payload })
       });
       const pill = document.getElementById('cloud-sync-pill');
       if (pill) pill.classList.remove('hidden');
       GB.showToast(
         silent
-          ? '☁️ Perubahan otomatis tersinkron ke Google Sheet!'
-          : '☁️ Pengaturan & Bank Soal berhasil disinkronkan ke Google Sheet!',
+          ? `☁️ Perubahan Kelas ${g} otomatis tersinkron ke Google Sheet!`
+          : `☁️ Pengaturan & Bank Soal Kelas ${g} berhasil disinkronkan ke Sheet!`,
         'success'
       );
       return true;

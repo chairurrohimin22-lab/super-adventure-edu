@@ -8,6 +8,10 @@ window.GB = window.GB || {};
      ========================================================================= */
   const quizState = { mode: 'refill', portalCorrect: 0, currentQ: null, answered: false, used: [] };
 
+  GB.resetQuizHistory = function () {
+    quizState.used = [];
+  };
+
   function pickQ() {
     const list = GB.appData.questions;
     if (!list || !list.length) return GB.DEFAULT_DATA.questions[0];
@@ -174,7 +178,7 @@ window.GB = window.GB || {};
       title.textContent = 'Jawab Benar untuk +120 Skor & 1 Item Random!';
       prog.classList.add('hidden');
     } else {
-      badge.textContent = '⚡ Isi Peluru Energi';
+      badge.textContent = `⚡ Isi Peluru (Soal Kelas ${GB.currentGrade})`;
       badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 mb-1';
       title.textContent = `Jawab Benar untuk +${bonus} Peluru!`;
       prog.classList.add('hidden');
@@ -294,7 +298,7 @@ window.GB = window.GB || {};
   });
 
   /* =========================================================================
-     2. STAGE CLEAR, PERAYAAN GRAND VICTORY (KEMBANG API & KONFETI) & SHEET
+     2. STAGE CLEAR, PERAYAAN GRAND VICTORY & KIRIM SKOR PER JENJANG
      ========================================================================= */
   function showStageClear() {
     GB.gameState.paused = true;
@@ -322,7 +326,6 @@ window.GB = window.GB || {};
     GB.loadZone(GB.gameState.zoneIndex + 1);
   });
 
-  // Animasi Kembang Api & Konfeti Khusus Final Victory
   let vfxAnimId = null;
   function startVictoryFX() {
     const vCanvas = document.getElementById('victory-fx-canvas');
@@ -445,7 +448,7 @@ window.GB = window.GB || {};
         'Heart habis. Jangan menyerah, kumpulkan item dari Kristal Kuis & coba lagi!';
     }
 
-    document.getElementById('end-name').textContent = `${gs.student.name} (${gs.student.kelas})`;
+    document.getElementById('end-name').textContent = `${gs.student.name} (${gs.student.kelas} • Kls ${GB.currentGrade})`;
     document.getElementById('end-score').textContent = gs.score;
     document.getElementById('end-stars').textContent = `${gs.starsTotal} / ${GB.TOTAL_STARS_MAX} ⭐`;
     document.getElementById('end-accuracy').textContent = `${acc}% (${gs.correctCount}/${totalAns})`;
@@ -453,9 +456,9 @@ window.GB = window.GB || {};
     document.getElementById('end-duration').textContent = durStr;
 
     document.getElementById('pr-title').textContent = GB.appData.config.title;
-    document.getElementById('pr-subject').textContent = `Mata Pelajaran: ${GB.appData.config.subject}`;
+    document.getElementById('pr-subject').textContent = `Jenjang: Kelas ${GB.currentGrade} • ${GB.appData.config.subject}`;
     document.getElementById('pr-name').textContent = gs.student.name;
-    document.getElementById('pr-class').textContent = `${gs.student.kelas} / ${gs.student.nipd}`;
+    document.getElementById('pr-class').textContent = `Kelas ${GB.currentGrade} (${gs.student.kelas}) / ${gs.student.nipd}`;
     document.getElementById('pr-status').textContent = zonaStr;
     document.getElementById('pr-score').textContent = String(gs.score);
     document.getElementById('pr-stars').textContent = `${gs.starsTotal}/${GB.TOTAL_STARS_MAX}`;
@@ -472,6 +475,7 @@ window.GB = window.GB || {};
 
     gs.lastResultPayload = {
       action: 'save_score',
+      grade: GB.currentGrade,
       nama: gs.student.name,
       kelas: gs.student.kelas,
       nipd: gs.student.nipd,
@@ -493,13 +497,13 @@ window.GB = window.GB || {};
     const txt = document.getElementById('sheet-status-text');
     const retry = document.getElementById('btn-sheet-retry');
     box.classList.remove('hidden'); retry.classList.add('hidden');
-    txt.textContent = '⏳ Mengirim skor ke Google Spreadsheet...';
+    txt.textContent = `⏳ Mengirim skor ke tab SkorSiswa_${payload.grade}...`;
     txt.className = 'text-cyan-300';
     try {
       await fetch(url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(payload) });
-      txt.textContent = '✅ Skor berhasil dikirim ke tab SkorSiswa!';
+      txt.textContent = `✅ Skor berhasil dikirim ke SkorSiswa_${payload.grade}!`;
       txt.className = 'text-emerald-300 font-semibold';
-      setTimeout(() => GB.fetchCloudData(false), 1800);
+      setTimeout(() => GB.fetchCloudData(false, true), 1800);
     } catch (e) {
       txt.textContent = '❌ Gagal mengirim skor.';
       txt.className = 'text-rose-300 font-semibold';
@@ -512,8 +516,58 @@ window.GB = window.GB || {};
   document.getElementById('btn-end-print').addEventListener('click', () => window.print());
 
   /* =========================================================================
-     3. PANEL GURU (MODUL, HEART, PELURU, EXCEL, CLOUD & LINK SISWA)
+     3. UI START SCREEN & PANEL GURU MULTI-JENJANG (7, 8, 9)
      ========================================================================= */
+  function updateGradeBadgesUI() {
+    const g = GB.currentGrade;
+    const pill = document.getElementById('start-grade-pill');
+    if (pill) pill.textContent = `🎓 Kelas ${g}`;
+
+    const classInput = document.getElementById('input-student-class');
+    if (classInput) classInput.placeholder = `Contoh: ${g}A`;
+
+    // Start screen grade selector vs locked mode
+    const btnGroup = document.getElementById('start-grade-buttons');
+    const lockBadge = document.getElementById('start-grade-lock-badge');
+    const lockInfo = document.getElementById('start-grade-locked-info');
+
+    if (GB.isGradeLocked) {
+      if (btnGroup) btnGroup.classList.add('hidden');
+      if (lockBadge) lockBadge.classList.remove('hidden');
+      if (lockInfo) {
+        lockInfo.textContent = `Mode Khusus Siswa Kelas ${g}`;
+        lockInfo.classList.remove('hidden');
+      }
+    } else {
+      if (btnGroup) btnGroup.classList.remove('hidden');
+      if (lockBadge) lockBadge.classList.add('hidden');
+      if (lockInfo) lockInfo.classList.add('hidden');
+      document.querySelectorAll('.start-grade-btn').forEach(btn => {
+        const active = btn.getAttribute('data-grade') === g;
+        btn.className = active
+          ? 'start-grade-btn game-btn py-2 rounded-xl bg-fuchsia-500/25 border-2 border-fuchsia-400 text-xs font-extrabold text-white'
+          : 'start-grade-btn game-btn py-2 rounded-xl bg-slate-900 border-2 border-slate-700 text-xs font-bold text-slate-300 hover:border-slate-500';
+      });
+    }
+
+    // Teacher Panel grade switcher buttons & dynamic labels
+    document.querySelectorAll('.teacher-grade-btn').forEach(btn => {
+      const active = btn.getAttribute('data-tgrade') === g;
+      btn.className = active
+        ? 'teacher-grade-btn game-btn px-3 py-1 rounded-lg bg-fuchsia-500 text-slate-950 text-xs font-extrabold shadow'
+        : 'teacher-grade-btn game-btn px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold';
+    });
+
+    const targetEl = document.getElementById('teacher-sheet-target');
+    if (targetEl) targetEl.textContent = `Tab Sheet: Pengaturan_${g} • BankSoal_${g} • SkorSiswa_${g}`;
+    const h1 = document.getElementById('tab1-grade-heading');
+    if (h1) h1.textContent = `📘 Identitas Modul (Kelas ${g})`;
+    const h2 = document.getElementById('tab2-excel-heading');
+    if (h2) h2.textContent = `📊 Kelola Soal Kelas ${g} dengan Excel (.xlsx)`;
+    const saveBtn = document.getElementById('btn-save-modul-all');
+    if (saveBtn) saveBtn.textContent = `💾 Simpan Pengaturan Kelas ${g} ke Cloud`;
+  }
+
   GB.syncUI = function () {
     document.getElementById('start-title').textContent = GB.appData.config.title;
     document.getElementById('start-subject-badge').innerHTML =
@@ -522,24 +576,33 @@ window.GB = window.GB || {};
     document.getElementById('start-question-count').textContent = `${GB.appData.questions.length} Soal Aktif`;
     document.getElementById('tab-soal-count').textContent = GB.appData.questions.length;
     if (GB.getCloudUrl()) document.getElementById('cloud-sync-pill').classList.remove('hidden');
+
+    updateGradeBadgesUI();
     GB.renderLeaderboard();
 
-    // Pada GitHub Pages tanpa ?panel=guru, tombol Panel Guru disembunyikan dari siswa
     if (!GB.IS_TEACHER_MODE) {
       document.querySelectorAll('.teacher-only-btn').forEach(el => el.classList.add('hidden'));
     }
   };
 
-  function updateShareLinks() {
-    const baseUrl = window.location.origin && window.location.origin !== 'null'
+  function getBaseShareUrl() {
+    return window.location.origin && window.location.origin !== 'null'
       ? window.location.origin + window.location.pathname
       : 'https://username-anda.github.io/super-adventure-edu/';
-    const studentUrl = baseUrl;
-    const teacherUrl = baseUrl + '?panel=guru';
-    const elS = document.getElementById('share-student-url');
-    const elT = document.getElementById('share-teacher-url');
-    if (elS) elS.textContent = studentUrl;
-    if (elT) elT.textContent = teacherUrl;
+  }
+
+  function updateShareLinks() {
+    const base = getBaseShareUrl();
+    const map = {
+      'share-url-7': base + '?kelas=7',
+      'share-url-8': base + '?kelas=8',
+      'share-url-9': base + '?kelas=9',
+      'share-url-guru': base + '?panel=guru'
+    };
+    Object.keys(map).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = map[id];
+    });
   }
 
   function copyTextSafe(text, successMsg) {
@@ -556,6 +619,26 @@ window.GB = window.GB || {};
     try { document.execCommand('copy'); GB.showToast(successMsg, 'success'); } catch (e) {}
     ta.remove();
   }
+
+  // Event tombol pilih jenjang di Layar Awal
+  document.querySelectorAll('.start-grade-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (GB.isGradeLocked) return;
+      const g = btn.getAttribute('data-grade');
+      if (g !== GB.currentGrade) GB.switchGrade(g, { showNotif: false, noCache: false });
+    });
+  });
+
+  // Event tombol pindah jenjang di Panel Guru
+  document.querySelectorAll('.teacher-grade-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const g = btn.getAttribute('data-tgrade');
+      if (g !== GB.currentGrade) {
+        GB.showToast(`Memuat pengaturan & soal Kelas ${g}...`, 'info');
+        GB.switchGrade(g, { showNotif: true, noCache: true });
+      }
+    });
+  });
 
   const btnOpenTeacher = document.getElementById('btn-open-teacher-start');
   if (btnOpenTeacher) {
@@ -606,8 +689,9 @@ window.GB = window.GB || {};
     }
   });
 
-  function openTeacherPanel() {
-    if (!GB.IS_TEACHER_MODE) return;
+  GB.refreshTeacherPanelFields = function () {
+    const modal = document.getElementById('teacher-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
     document.getElementById('cfg-title').value = GB.appData.config.title;
     document.getElementById('cfg-subject').value = GB.appData.config.subject;
     document.getElementById('cfg-objective').value = GB.appData.config.objective;
@@ -627,9 +711,16 @@ window.GB = window.GB || {};
     document.getElementById('set-ammo-bonus').value = String(GB.appData.settings.ammoBonus);
     document.getElementById('set-unlimited-ammo').checked = Boolean(GB.appData.settings.unlimitedAmmo);
     toggleMaxAmmoWrap();
+    updateGradeBadgesUI();
     updateShareLinks();
+    resetQForm();
     renderQuestionList();
+  };
+
+  function openTeacherPanel() {
+    if (!GB.IS_TEACHER_MODE) return;
     document.getElementById('teacher-modal').classList.remove('hidden');
+    GB.refreshTeacherPanelFields();
   }
   document.getElementById('btn-teacher-close').addEventListener('click', () => document.getElementById('teacher-modal').classList.add('hidden'));
 
@@ -649,7 +740,7 @@ window.GB = window.GB || {};
     const sh = Math.max(1, Math.min(10, Number(elStartHearts.value) || 3));
     const mh = Math.max(sh, Math.min(10, Number(elMaxHearts.value) || 5));
     GB.appData.config.title = document.getElementById('cfg-title').value.trim() || GB.DEFAULT_DATA.config.title;
-    GB.appData.config.subject = document.getElementById('cfg-subject').value.trim() || GB.DEFAULT_DATA.config.subject;
+    GB.appData.config.subject = document.getElementById('cfg-subject').value.trim() || `Materi Kelas ${GB.currentGrade}`;
     GB.appData.config.objective = document.getElementById('cfg-objective').value.trim() || GB.DEFAULT_DATA.config.objective;
     GB.appData.settings.startZone = Number(document.getElementById('set-start-zone').value) || 0;
     GB.appData.settings.startHearts = sh;
@@ -660,7 +751,7 @@ window.GB = window.GB || {};
     GB.appData.settings.ammoBonus = Number(document.getElementById('set-ammo-bonus').value) || 10;
     GB.appData.settings.unlimitedAmmo = document.getElementById('set-unlimited-ammo').checked;
     GB.saveAppData(); GB.syncUI();
-    GB.showToast('Pengaturan Modul, Heart & Peluru disimpan!', 'success');
+    GB.showToast(`Pengaturan Modul, Heart & Peluru Kelas ${GB.currentGrade} disimpan!`, 'success');
     GB.autoSyncCloud();
   });
 
@@ -670,7 +761,7 @@ window.GB = window.GB || {};
     GB.appData.config.teacherPin = p;
     GB.saveAppData();
     document.getElementById('cfg-new-pin').value = '';
-    GB.showToast('PIN Guru berhasil diubah!', 'success');
+    GB.showToast('PIN Guru berhasil diubah untuk semua jenjang!', 'success');
     GB.autoSyncCloud();
   });
 
@@ -699,7 +790,7 @@ window.GB = window.GB || {};
       const i = Number(b.getAttribute('data-edit'));
       const it = GB.appData.questions[i];
       document.getElementById('qform-index').value = i;
-      document.getElementById('qform-heading').textContent = `Edit Soal #${i + 1}`;
+      document.getElementById('qform-heading').textContent = `Edit Soal #${i + 1} (Kelas ${GB.currentGrade})`;
       document.getElementById('btn-qform-cancel').classList.remove('hidden');
       document.getElementById('qform-q').value = it.q;
       document.getElementById('qform-a').value = it.a;
@@ -719,7 +810,7 @@ window.GB = window.GB || {};
 
   function resetQForm() {
     document.getElementById('qform-index').value = '-1';
-    document.getElementById('qform-heading').textContent = 'Tambah Soal Baru';
+    document.getElementById('qform-heading').textContent = `Tambah Soal Baru (Kelas ${GB.currentGrade})`;
     document.getElementById('btn-qform-cancel').classList.add('hidden');
     ['qform-q', 'qform-a', 'qform-b', 'qform-c', 'qform-d', 'qform-exp'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('qform-key').value = 'A';
@@ -738,18 +829,18 @@ window.GB = window.GB || {};
     if (i >= 0) GB.appData.questions[i] = { q, a, b, c, d, key, exp };
     else GB.appData.questions.push({ q, a, b, c, d, key, exp });
     GB.saveAppData(); resetQForm(); renderQuestionList(); GB.syncUI();
-    GB.showToast('Soal tersimpan!', 'success');
+    GB.showToast(`Soal Kelas ${GB.currentGrade} tersimpan!`, 'success');
     GB.autoSyncCloud();
   });
 
-  // Excel Template, Ekspor, Impor
+  // Excel Template, Ekspor, Impor (Nama file menyertakan jenjang kelas)
   document.getElementById('btn-download-template').addEventListener('click', () => {
     if (typeof XLSX === 'undefined') return GB.showToast('Library Excel belum termuat.', 'error');
     const ws = XLSX.utils.json_to_sheet([{
       Pertanyaan: 'Contoh: 7 × 8 = ...', Opsi_A: '54', Opsi_B: '56', Opsi_C: '58', Opsi_D: '64', Kunci: 'B', Pembahasan: '7 dikali 8 sama dengan 56.'
     }]);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Template_Soal');
-    XLSX.writeFile(wb, 'Template_SuperAdventureEdu.xlsx');
+    XLSX.writeFile(wb, `Template_Soal_Kelas${GB.currentGrade}.xlsx`);
   });
 
   document.getElementById('btn-export-excel').addEventListener('click', () => {
@@ -757,8 +848,8 @@ window.GB = window.GB || {};
     const ws = XLSX.utils.json_to_sheet(GB.appData.questions.map(i => ({
       Pertanyaan: i.q, Opsi_A: i.a, Opsi_B: i.b, Opsi_C: i.c, Opsi_D: i.d, Kunci: i.key, Pembahasan: i.exp || ''
     })));
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Bank_Soal');
-    XLSX.writeFile(wb, 'Bank_Soal_SuperAdventureEdu.xlsx');
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `BankSoal_Kls${GB.currentGrade}`);
+    XLSX.writeFile(wb, `Bank_Soal_Kelas${GB.currentGrade}.xlsx`);
   });
 
   const excelInput = document.getElementById('input-import-excel');
@@ -784,7 +875,7 @@ window.GB = window.GB || {};
         if (!imp.length) return GB.showToast('Kolom Excel tidak sesuai template.', 'error');
         GB.appData.questions = imp;
         GB.saveAppData(); renderQuestionList(); GB.syncUI();
-        GB.showToast(`Berhasil mengimpor ${imp.length} soal!`, 'success');
+        GB.showToast(`Berhasil mengimpor ${imp.length} soal untuk Kelas ${GB.currentGrade}!`, 'success');
         GB.autoSyncCloud();
       } catch (err) {
         GB.showToast('Gagal membaca file Excel.', 'error');
@@ -795,14 +886,14 @@ window.GB = window.GB || {};
     rd.readAsArrayBuffer(file);
   });
 
-  // Cloud Sync Buttons, Copy GAS & Copy Link Siswa
+  // Cloud Sync Buttons, Copy GAS & Copy Link per Jenjang
   document.getElementById('btn-sync-push').addEventListener('click', () => GB.pushCloudData(false));
   document.getElementById('btn-sync-pull').addEventListener('click', async () => {
     const url = document.getElementById('cfg-sheet-url').value.trim();
     if (!url) return GB.showToast('Isi URL Web App dulu!', 'warn');
-    GB.appData.config.sheetUrl = url; GB.saveAppData();
-    const ok = await GB.fetchCloudData(true);
-    if (ok) openTeacherPanel();
+    GB.setSharedCloudUrl(url);
+    GB.saveAppData();
+    await GB.fetchCloudData(true, true);
   });
   document.getElementById('btn-test-sheet').addEventListener('click', async () => {
     const url = document.getElementById('cfg-sheet-url').value.trim();
@@ -811,34 +902,39 @@ window.GB = window.GB || {};
       await fetch(url, {
         method: 'POST', mode: 'no-cors',
         body: new URLSearchParams({
-          action: 'save_score', nama: 'TES GURU', kelas: 'TEST', nipd: '000',
+          action: 'save_score', grade: GB.currentGrade,
+          nama: 'TES GURU', kelas: `${GB.currentGrade}-TEST`, nipd: '000',
           skor: 999, bintang: '30/30', benar_total: '10/10', zona: 'TES OK',
           waktu: new Date().toLocaleString('id-ID')
         })
       });
-      GB.showToast('Data tes terkirim! Cek tab SkorSiswa di Spreadsheet Anda.', 'success');
+      GB.showToast(`Data tes terkirim! Cek tab SkorSiswa_${GB.currentGrade} di Spreadsheet.`, 'success');
     } catch (e) {
       GB.showToast('Gagal mengirim tes.', 'error');
     }
   });
   document.getElementById('btn-copy-gas').addEventListener('click', () => {
-    copyTextSafe(document.getElementById('gas-code-box').textContent, 'Kode Apps Script (Code.gs) disalin!');
+    copyTextSafe(document.getElementById('gas-code-box').textContent, 'Kode Apps Script Multi-Jenjang disalin!');
   });
-  const btnCopyStudentLink = document.getElementById('btn-copy-student-link');
-  if (btnCopyStudentLink) {
-    btnCopyStudentLink.addEventListener('click', () => {
-      const link = document.getElementById('share-student-url').textContent;
-      copyTextSafe(link, 'Link khusus Siswa berhasil disalin!');
+
+  document.querySelectorAll('.btn-copy-share').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-copy-link');
+      const el = document.getElementById('share-url-' + target);
+      if (!el) return;
+      const label = target === 'guru' ? 'Link Khusus Guru' : `Link Siswa Kelas ${target}`;
+      copyTextSafe(el.textContent, `${label} berhasil disalin!`);
     });
-  }
+  });
 
   document.getElementById('btn-teacher-reset').addEventListener('click', () => {
-    GB.showConfirm('Reset Semua Data?', 'Kembalikan modul, pengaturan Heart, peluru, dan bank soal ke bawaan default?', () => {
+    const g = GB.currentGrade;
+    GB.showConfirm(`Reset Data Kelas ${g}?`, `Kembalikan modul, pengaturan Heart, peluru, dan bank soal khusus Kelas ${g} ke bawaan default?`, () => {
       const currentUrl = GB.getCloudUrl();
-      GB.appData = JSON.parse(JSON.stringify(GB.DEFAULT_DATA));
+      GB.appData = GB.getDefaultDataForGrade(g);
       GB.appData.config.sheetUrl = currentUrl;
-      GB.saveAppData(); GB.syncUI(); openTeacherPanel();
-      GB.showToast('Data dikembalikan ke default.', 'info');
+      GB.saveAppData(g); GB.syncUI(); GB.refreshTeacherPanelFields();
+      GB.showToast(`Data Kelas ${g} dikembalikan ke default.`, 'info');
       GB.autoSyncCloud();
     });
   });
@@ -863,7 +959,7 @@ window.GB = window.GB || {};
     btnRefreshLb.addEventListener('click', async () => {
       if (!GB.getCloudUrl()) return GB.showToast('URL Cloud belum diatur di Panel Guru (Tab 3).', 'warn');
       btnRefreshLb.disabled = true; btnRefreshLb.classList.add('opacity-50');
-      await GB.fetchCloudData(true);
+      await GB.fetchCloudData(true, true);
       btnRefreshLb.disabled = false; btnRefreshLb.classList.remove('opacity-50');
     });
   }
@@ -905,7 +1001,7 @@ window.GB = window.GB || {};
     document.getElementById('game-screen').classList.add('hidden');
     document.getElementById('start-screen').classList.remove('hidden');
     GB.syncUI();
-    if (GB.getCloudUrl()) GB.fetchCloudData(false);
+    if (GB.getCloudUrl()) GB.fetchCloudData(false, true);
   });
 
   // Keyboard Controls
@@ -961,7 +1057,7 @@ window.GB = window.GB || {};
     GB.syncUI();
     GB.resizeCanvas();
     requestAnimationFrame(GB.gameLoop);
-    GB.fetchCloudData(false);
+    GB.fetchCloudData(false, false);
   }
 
   if (document.readyState === 'loading') {
