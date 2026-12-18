@@ -91,7 +91,7 @@ window.GB = window.GB || {};
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   };
 
-  GB.loadZone = function (idx) {
+  GB.loadZone = function (idx, isResuming = false) {
     GB.ZONES = GB.buildAllZones();
     const z = GB.ZONES[idx];
     const gs = GB.gameState;
@@ -185,7 +185,12 @@ window.GB = window.GB || {};
 
     GB.SoundEngine.startBgm(idx);
     GB.updateHUD();
-    GB.showToast(`Memasuki Stage ${z.id}/10: ${z.name}${z.bossArenaX ? ' (Ada Bos!)' : ''}`, 'info');
+    if (!isResuming) {
+      if (typeof GB.saveGameSession === 'function' && (idx > 0 || gs.score > 0 || gs.correctCount > 0)) {
+        GB.saveGameSession('stage');
+      }
+      GB.showToast(`Memasuki Stage ${z.id}/10: ${z.name}${z.bossArenaX ? ' (Ada Bos!)' : ''}`, 'info');
+    }
   };
 
   GB.startNewGame = function () {
@@ -196,7 +201,7 @@ window.GB = window.GB || {};
       GB.showToast('Isi Nama Lengkap dan Kelas terlebih dahulu!', 'warn');
       return;
     }
-    if (typeof GB.stopVictoryFX === 'function') GB.stopVictoryFX();
+    if (typeof GB.clearGameSession === 'function') GB.clearGameSession();
 
     const gs = GB.gameState;
     gs.student = { name, kelas, nipd: nipd || '-' };
@@ -703,7 +708,8 @@ window.GB = window.GB || {};
       GB.SoundEngine.checkpoint();
       GB.spawnParticles(z.checkpoint.x + 10, z.checkpoint.y, '#fbbf24', 28, 240);
       GB.addFloatingText(z.checkpoint.x, z.checkpoint.y - 20, 'CHECKPOINT! +1 ❤️ & +5⚡', '#fde047');
-      GB.showToast('Checkpoint tercapai!', 'success');
+      if (typeof GB.saveGameSession === 'function') GB.saveGameSession('checkpoint');
+      GB.showToast('🏁 Checkpoint tercapai! Progres otomatis tersimpan.', 'success');
       GB.updateHUD();
     }
 

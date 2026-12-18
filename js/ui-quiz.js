@@ -251,6 +251,9 @@ window.GB = window.GB || {};
         document.getElementById('btn-quiz-continue').textContent = quizState.portalCorrect >= 2 ? '🌀 Tutup Portal!' : 'Soal Berikutnya (2/2) ▶';
         document.getElementById('btn-quiz-continue').classList.remove('hidden');
       }
+      if (quizState.mode !== 'portal' && typeof GB.saveGameSession === 'function') {
+        GB.saveGameSession('quiz');
+      }
     } else {
       GB.SoundEngine.wrong();
       GB.gameState.wrongCount++;
@@ -302,6 +305,9 @@ window.GB = window.GB || {};
      ========================================================================= */
   function showStageClear() {
     GB.gameState.paused = true;
+    if (typeof GB.saveGameSession === 'function') {
+      GB.saveGameSession('stage_clear', { nextZoneIndex: GB.gameState.zoneIndex + 1 });
+    }
     const z = GB.ZONES[GB.gameState.zoneIndex];
     const nextZ = GB.ZONES[GB.gameState.zoneIndex + 1];
     document.getElementById('sc-zone-title').textContent = `STAGE ${z.id} SELESAI!`;
@@ -400,16 +406,19 @@ window.GB = window.GB || {};
     if (vCanvas) vCanvas.classList.add('hidden');
   };
 
-  GB.finishGame = function (isVictory) {
+  GB.finishGame = function (isVictory, isEarlyExit = false) {
     const gs = GB.gameState;
     gs.running = false; gs.paused = true;
     GB.SoundEngine.stopBgm();
+    if (typeof GB.clearGameSession === 'function') GB.clearGameSession();
 
     const totalAns = gs.correctCount + gs.wrongCount;
     const acc = totalAns > 0 ? Math.round((gs.correctCount / totalAns) * 100) : 100;
     const sec = Math.floor((Date.now() - gs.startTimeMs) / 1000);
     const durStr = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    const zonaStr = isVictory ? 'GRAND VICTORY (10/10 Stage)' : `Stage ${gs.zoneIndex + 1} (Game Over)`;
+    const zonaStr = isVictory
+      ? 'GRAND VICTORY (10/10 Stage)'
+      : (isEarlyExit ? `Stage ${gs.zoneIndex + 1} (Selesai & Simpan)` : `Stage ${gs.zoneIndex + 1} (Game Over)`);
     const nowStr = new Date().toLocaleString('id-ID');
 
     const endCard = document.getElementById('end-card');
@@ -438,14 +447,15 @@ window.GB = window.GB || {};
     } else {
       GB.stopVictoryFX();
       endCard.classList.remove('victory-card-glow', 'border-amber-300/70');
-      endIcon.textContent = '💥';
+      endIcon.textContent = isEarlyExit ? '💾' : '💥';
       endIcon.classList.remove('trophy-anim');
       sunburst.classList.add('hidden');
       rankPill.classList.add('hidden');
       cheerStrip.classList.add('hidden');
-      document.getElementById('end-title').textContent = 'GAME OVER';
-      document.getElementById('end-subtitle').textContent =
-        'Heart habis. Jangan menyerah, kumpulkan item dari Kristal Kuis & coba lagi!';
+      document.getElementById('end-title').textContent = isEarlyExit ? 'SESI SELESAI & TERSIMPAN' : 'GAME OVER';
+      document.getElementById('end-subtitle').textContent = isEarlyExit
+        ? `Hebat! Progres & skormu sampai Stage ${gs.zoneIndex + 1}/10 berhasil dicatat ke laporan.`
+        : 'Heart habis. Jangan menyerah, kumpulkan item dari Kristal Kuis & coba lagi!';
     }
 
     document.getElementById('end-name').textContent = `${gs.student.name} (${gs.student.kelas} • Kls ${GB.currentGrade})`;
@@ -579,6 +589,7 @@ window.GB = window.GB || {};
 
     updateGradeBadgesUI();
     GB.renderLeaderboard();
+    if (typeof GB.renderResumeCard === 'function') GB.renderResumeCard();
 
     if (!GB.IS_TEACHER_MODE) {
       document.querySelectorAll('.teacher-only-btn').forEach(el => el.classList.add('hidden'));
@@ -987,11 +998,15 @@ window.GB = window.GB || {};
   });
 
   document.getElementById('btn-hud-home').addEventListener('click', () => {
-    GB.stopVictoryFX();
-    GB.gameState.running = false; GB.gameState.paused = true; GB.SoundEngine.stopBgm();
-    document.getElementById('game-screen').classList.add('hidden');
-    document.getElementById('start-screen').classList.remove('hidden');
-    GB.syncUI();
+    if (typeof GB.openHomeExitModal === 'function') {
+      GB.openHomeExitModal();
+    } else {
+      GB.stopVictoryFX();
+      GB.gameState.running = false; GB.gameState.paused = true; GB.SoundEngine.stopBgm();
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      GB.syncUI();
+    }
   });
 
   document.getElementById('btn-end-replay').addEventListener('click', GB.startNewGame);

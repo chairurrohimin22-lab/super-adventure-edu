@@ -141,6 +141,31 @@
               </div>
             </div>
 
+<!-- Kartu Auto-Save: Lanjutkan Sesi Tersimpan -->
+            <div id="resume-session-box" class="hidden p-3.5 rounded-2xl bg-gradient-to-br from-emerald-950/85 to-cyan-950/75 border-2 border-emerald-400/60 space-y-2.5 shadow-lg">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">💾 Sesi Tersimpan Ditemukan</span>
+                <button id="btn-resume-discard" type="button" title="Hapus Sesi Tersimpan"
+                  class="game-btn px-2 py-0.5 rounded-lg bg-slate-900/80 hover:bg-rose-900/70 border border-slate-700 text-[10px] font-bold text-slate-300">
+                  🗑️ Hapus
+                </button>
+              </div>
+              <div class="space-y-0.5">
+                <div id="resume-session-info" class="text-xs font-bold text-white truncate">-</div>
+                <div id="resume-session-meta" class="text-[11px] text-emerald-200/90 font-semibold">-</div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-resume-play" type="button"
+                  class="game-btn py-2 px-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs shadow">
+                  ▶ Lanjutkan
+                </button>
+                <button id="btn-resume-finish" type="button"
+                  class="game-btn py-2 px-3 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/60 text-cyan-100 font-bold text-xs">
+                  ☁️ Kirim Skor
+                </button>
+              </div>
+            </div>
+
             <div>
               <h2 class="text-base sm:text-lg font-bold text-white">Identitas Petualang</h2>
               <p class="text-xs text-slate-400">Skor otomatis masuk ke tab &amp; Peringkat jenjang kelasmu.</p>
@@ -877,6 +902,39 @@ function doPost(e) {
     </div>
   </div>
 
+ <!-- ==================== 7B. MODAL JEDA & KELUAR (TOMBOL HOME) ==================== -->
+  <div id="home-exit-modal" class="hidden fixed inset-0 z-[65] bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-indigo-400/50 rounded-3xl p-6 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-2xl">⏸️</div>
+        <h3 class="font-display text-lg font-extrabold text-white">PERMAINAN DIJEDA</h3>
+        <p class="text-xs text-slate-400">Pilih apakah ingin lanjut, kirim skor sekarang, atau simpan progres di HP.</p>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs space-y-1.5">
+        <div class="flex justify-between"><span class="text-slate-400">Posisi Saat Ini:</span><span id="exit-stage-info" class="font-bold text-cyan-300">Stage 1/10</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Skor Terkumpul:</span><span id="exit-score-info" class="font-display font-bold text-amber-300">0</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Pencapaian:</span><span id="exit-meta-info" class="font-semibold text-emerald-300">⭐ 0/30</span></div>
+      </div>
+
+      <div class="space-y-2">
+        <button id="btn-exit-resume" type="button"
+          class="game-btn w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow">
+          ▶ Lanjutkan Bermain
+        </button>
+        <button id="btn-exit-finish" type="button"
+          class="game-btn w-full py-2.5 px-4 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/60 text-emerald-100 font-bold text-xs sm:text-sm">
+          ☁️ Simpan Skor ke Sheet &amp; Selesai
+        </button>
+        <button id="btn-exit-save-menu" type="button"
+          class="game-btn w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">
+          💾 Jeda &amp; Simpan di HP (Ke Menu Awal)
+        </button>
+      </div>
+    </div>
+  </div>
+
+
   <!-- ==================== 8. MODAL KONFIRMASI KUSTOM ==================== -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 border border-rose-500/40 rounded-3xl p-6 space-y-4 shadow-2xl">
@@ -896,6 +954,7 @@ function doPost(e) {
   <script src="js/stages-6-10.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/renderer.js"></script>
+  <script src="js/autosave.js"></script>
   <script src="js/ui-quiz.js"></script>
 </body>
 </html>
